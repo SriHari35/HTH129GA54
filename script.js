@@ -657,6 +657,38 @@ app.get("/user", (req, res) => {
     /* =========================================================
        NEW REVIEW
     ========================================================= */
+async function startAnalysis() {
+    const input = $("codeInput");
+    if (!input) return;
+
+    const code = input.value.trim();
+    if (!code) {
+        alert("Enter or load some code before starting the analysis.");
+        return;
+    }
+
+    $("reviewSection")?.classList.add("hidden");
+    $("analysisScreen")?.classList.remove("hidden");
+
+    const language =
+        $("language")?.value ||
+        getSettings().defaultLanguage ||
+        "javascript";
+
+    let findings = analyze(code);
+
+    const backendResult =
+        await analyzeWithBackend(code, language);
+
+    if (backendResult) {
+        console.log("Backend review:", backendResult);
+    }
+
+    $("analysisScreen")?.classList.add("hidden");
+    $("results")?.classList.remove("hidden");
+
+    show(findings);
+}
 
     function newReview() {
 
