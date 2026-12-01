@@ -2050,52 +2050,204 @@ app.get("/user", (req, res) => {
     window.newPRReview =
         newPRReview;
 
+const API_BASE = window.CODEGUARD_API_BASE_URL || "";
+
+function normalizeAIResult(result) {
+  const severityMap = {
+    critical: "critical",
+    high: "high",
+    medium: "medium",
+    low: "low",
+    info: "low"
+  };
+
+  return {
+    summary: result.summary || "Review completed.",
+    riskScore: Number(result.riskScore) || 0,
+    issues: (Array.isArray(result.issues) ? result.issues : []).map((issue) => ({
+      type: String(issue.category || "Quality").toLowerCase(),
+      severity: severityMap[String(issue.severity || "info").toLowerCase()] || "low",
+      title: issue.title || "Review finding",
+      line: Number(issue.line) || 0,
+      confidence: 0,
+      description: issue.explanation || "",
+      suggestion: issue.fix || ""
+    }))
+  };
+}
+
+async function startAnalysis() {
+  const code = $("codeInput")?.value || "";
+  const language = $("language")?.value || "text";
+
+  if (!code.trim()) {
+    alert("Paste or load some code before starting the review.");
+    $("codeInput")?.focus();
+    return;
+  }
+
+  $("reviewSection")?.classList.add("hidden");
+  $("results")?.classList.add("hidden");
+  $("analysisScreen")?.classList.remove("hidden");
+
+  try {
+    const response = await fetch(`${API_BASE}/api/review`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || `Review request failed (${response.status}).`);
+    }
+
+    const normalized = normalizeAIResult(data.result);
+    show(normalized.issues);
+
+    if ($("aiInsight")) {
+      $("aiInsight").textContent = normalized.summary;
+    }
+
+    const settings = getSettings();
+
+    if (settings.saveHistory) {
+      saveReviews([{
+        file: $("fileName")?.textContent || "review.js",
+        language,
+        issues: normalized.issues.length,
+        security: normalized.issues.filter((item) => item.type.includes("security")).length,
+        bugs: normalized.issues.filter((item) => item.type.includes("bug")).length,
+        performance: normalized.issues.filter((item) => item.type.includes("performance")).length,
+        quality: normalized.issues.filter((item) =>
+          item.type.includes("quality") || item.type.includes("code_smell")
+        ).length,
+        risk: normalized.riskScore,
+        date: new Date().toISOString()
+      }, ...reviews()]);
+
+      refreshDashboardData();
+    }
+
+    $("analysisScreen")?.classList.add("hidden");
+    $("results")?.classList.remove("hidden");
+  } catch (error) {
+    $("analysisScreen")?.classList.add("hidden");
+    $("reviewSection")?.classList.remove("hidden");
+    alert(error.message || "Could not reach the CodeGuard backend.");
+  }
+}
+
+async function analyzePullRequest() {
+  const repository = $("githubRepo")?.value.trim();
+  const number = $("githubPR")?.value.trim().replace(/^#/, "");
+
+  if (!repository || !number) {
+    alert("Enter a repository in owner/name format and a pull request number.");
+    return;
+  }
+
+  $("prResults")?.classList.add("hidden");
+  $("prAnalysisScreen")?.classList.remove("hidden");
+
+  try {
+    const response = await fetch(`${API_BASE}/api/pull-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repository, number })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || `Pull request review failed (${response.status}).`);
+    }
+
+    const pr = data.pullRequest;
+    const result = normalizeAIResult(data.result);
+    const issues = result.issues;
+
+    const setText = (id, value) => {
+      if ($(id)) $(id).textContent = value;
+    };
+
+    setText("prTitle", pr.title || `Pull Request #${number}`);
+    setText("prState", String(pr.state || "open").toUpperCase());
+    setText("prRepo", pr.repository);
+    setText("prBranch", `${pr.branch} → ${pr.base}`);
+    setText("prFiles", pr.changedFiles);
+    setText("prAdditions", pr.additions);
+    setText("prDeletions", pr.deletions);
+    setText("prRiskScore", result.riskScore);
+
+    setText(
+      "prSecurityCount",
+      issues.filter((item) => item.type.includes("security")).length
+    );
+    setText(
+      "prBugCount",
+      issues.filter((item) => item.type.includes("bug")).length
+    );
+    setText(
+      "prPerformanceCount",
+      issues.filter((item) => item.type.includes("performance")).length
+    );
+    setText(
+      "prQualityCount",
+      issues.filter((item) =>
+        item.type.includes("quality") || item.type.includes("code_smell")
+      ).length
+    );
+    setText("prIssueCount", issues.length);
+
+    setText(
+      "prGateTitle",
+      result.riskScore >= 70
+        ? "RELEASE BLOCKED"
+        : result.riskScore >= 40
+          ? "REVIEW REQUIRED"
+          : result.riskScore > 0
+            ? "LOW RISK"
+            : "RELEASE CLEAR"
+    );
+
+    setText("prGateMessage", result.summary);
+    setText("prGateIcon", result.riskScore >= 40 ? "!" : "✓");
+    setText("prAiInsight", result.summary);
+
+    const container = $("prIssuesContainer");
+
+    if (container) {
+      container.innerHTML = issues.length
+        ? issues.map((item) => `
+          <div class="issue">
+            <div class="issue-top">
+              <div class="issue-main">
+                <span class="severity-dot ${esc(item.severity)}"></span>
+                <span class="issue-title">${esc(item.title)}</span>
+                <span class="issue-line">${item.line ? `Line ${item.line}` : ""}</span>
+              </div>
+              <span class="issue-badge ${esc(item.severity)}">
+                ${esc(item.severity.toUpperCase())}
+              </span>
+            </div>
+            <p class="issue-description">${esc(item.description)}</p>
+            <div class="confidence">${esc(item.suggestion)}</div>
+          </div>
+        `).join("")
+        : `<div class="issue"><div class="issue-title">No findings returned</div></div>`;
+    }
+
+    $("prAnalysisScreen")?.classList.add("hidden");
+    $("prResults")?.classList.remove("hidden");
+  } catch (error) {
+    $("prAnalysisScreen")?.classList.add("hidden");
+    alert(error.message || "Could not review that pull request.");
+  }
+}
+
+window.startAnalysis = startAnalysis;
+window.analyzePullRequest = analyzePullRequest;
 
 })();
-async function sendCodeToBackend(code, language) {
-    try {
-        const response = await fetch("http://localhost:3000/api/review", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                code: code,
-                language: language
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error(`Server returned ${response.status}`);
-        }
-
-        const result = await response.json();
-
-        console.log("CodeGuard AI:", result);
-
-        return result;
-
-    } catch (error) {
-        console.error("Backend connection failed:", error);
-
-        alert(
-            "CodeGuard AI backend is not reachable.\n\n" +
-            "Make sure server.js is running."
-        );
-
-        return null;
-    }
-}
-const response = await client.responses.create({
-    model: "gpt-5.6-luna",
-    input: `Review this ${language} code for security, bugs,
-performance, and code quality.
-
-Code:
-${code}`
-});
-
-res.json({
-    success: true,
-    review: response.output_text
-});
