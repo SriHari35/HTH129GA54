@@ -2052,53 +2052,6 @@ app.get("/user", (req, res) => {
 
 const API_BASE = window.CODEGUARD_API_BASE_URL || "";
 
-function normalizeAIResult(result) {
-  const severityMap = {
-    critical: "critical",
-    high: "high",
-    medium: "medium",
-    low: "low",
-    info: "low"
-  };
-
-  return {
-    summary: result.summary || "Review completed.",
-    riskScore: Number(result.riskScore) || 0,
-    issues: (Array.isArray(result.issues) ? result.issues : []).map((issue) => ({
-      type: String(issue.category || "Quality").toLowerCase(),
-      severity: severityMap[String(issue.severity || "info").toLowerCase()] || "low",
-      title: issue.title || "Review finding",
-      line: Number(issue.line) || 0,
-      confidence: 0,
-      description: issue.explanation || "",
-      suggestion: issue.fix || ""
-    }))
-  };
-}
-
-async function startAnalysis() {
-  const code = $("codeInput")?.value || "";
-  const language = $("language")?.value || "text";
-
-  if (!code.trim()) {
-    alert("Paste or load some code before starting the review.");
-    $("codeInput")?.focus();
-    return;
-  }
-
-  $("reviewSection")?.classList.add("hidden");
-  $("results")?.classList.add("hidden");
-  $("analysisScreen")?.classList.remove("hidden");
-
-  try {
-    const response = await fetch(`${API_BASE}/api/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, language })
-    });
-
-    const data = await response.json().catch(() => ({}));
-
     if (!response.ok || !data.success) {
       throw new Error(data.message || `Review request failed (${response.status}).`);
     }
