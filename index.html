@@ -1102,11 +1102,91 @@
 
             .sidebar {
 
+                position: relative !important;
+
                 width: 100% !important;
 
                 min-width: 100% !important;
 
-                min-height: auto;
+                min-height: 72px;
+
+                height: 72px !important;
+
+                padding: 10px 12px;
+
+                border-right: 0;
+
+                border-bottom: 1px solid rgba(255,255,255,0.08);
+
+                flex-direction: row;
+
+                align-items: center;
+
+            }
+
+            .sidebar .brand {
+
+                flex: 0 0 auto;
+
+                padding: 0 8px 0 0;
+
+            }
+
+            .sidebar .brand > div:last-child,
+
+            .sidebar .nav-label,
+
+            .sidebar .sidebar-bottom {
+
+                display: none;
+
+            }
+
+            .sidebar .navigation {
+
+                min-width: 0;
+
+                flex: 1;
+
+                flex-direction: row;
+
+                align-items: center;
+
+                justify-content: flex-end;
+
+                gap: 4px;
+
+                overflow-x: auto;
+
+            }
+
+            .sidebar .nav-item {
+
+                width: 44px;
+
+                min-width: 44px;
+
+                height: 44px;
+
+                padding: 0;
+
+                justify-content: center;
+
+                font-size: 0;
+
+            }
+
+            .sidebar .nav-item span {
+
+                font-size: 15px;
+
+            }
+
+            .main {
+
+                width: 100%;
+
+                margin-left: 0 !important;
 
             }
 
