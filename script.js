@@ -2,6 +2,37 @@
 
     const KEY = "codeguard_reviews";
     const SETTINGS_KEY = "codeguard_settings";
+    const CONFIG = window.CODEGUARD_CONFIG || {};
+    const API_BASE = CONFIG.apiBaseUrl || "";
+    const supabaseClient = CONFIG.supabaseUrl && CONFIG.supabasePublishableKey &&
+        !CONFIG.supabasePublishableKey.includes("PASTE_") && window.supabase
+        ? window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabasePublishableKey)
+        : null;
+
+    if (supabaseClient) {
+        supabaseClient.auth.getSession().then(({data, error}) => {
+            if (error || !data.session) location.replace("auth.html");
+        });
+    }
+
+    async function authenticatedFetch(path, options = {}) {
+        if (!supabaseClient) {
+            throw new Error("Configure public-config.js with your Supabase publishable key.");
+        }
+        const {data, error} = await supabaseClient.auth.getSession();
+        if (error || !data.session) {
+            location.replace("auth.html");
+            throw new Error("Please sign in.");
+        }
+        return fetch(`${API_BASE}${path}`, {
+            ...options,
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${data.session.access_token}`,
+                ...(options.headers || {})
+            }
+        });
+    }
 
     const $ = (id) => document.getElementById(id);
 
@@ -620,11 +651,8 @@ app.get("/user", (req, res) => {
 
     async function analyzeWithBackend(code, language) {
     try {
-        const response = await fetch("http://localhost:3000/api/review", {
+        const response = await authenticatedFetch("/api/review", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
             body: JSON.stringify({
                 code: code,
                 language: language
@@ -2082,48 +2110,6 @@ async function startAnalysis() {
     window.newPRReview =
         newPRReview;
 
-const API_BASE = window.CODEGUARD_API_BASE_URL || "";
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || `Review request failed (${response.status}).`);
-    }
-
-    const normalized = normalizeAIResult(data.result);
-    show(normalized.issues);
-
-    if ($("aiInsight")) {
-      $("aiInsight").textContent = normalized.summary;
-    }
-
-    const settings = getSettings();
-
-    if (settings.saveHistory) {
-      saveReviews([{
-        file: $("fileName")?.textContent || "review.js",
-        language,
-        issues: normalized.issues.length,
-        security: normalized.issues.filter((item) => item.type.includes("security")).length,
-        bugs: normalized.issues.filter((item) => item.type.includes("bug")).length,
-        performance: normalized.issues.filter((item) => item.type.includes("performance")).length,
-        quality: normalized.issues.filter((item) =>
-          item.type.includes("quality") || item.type.includes("code_smell")
-        ).length,
-        risk: normalized.riskScore,
-        date: new Date().toISOString()
-      }, ...reviews()]);
-
-      refreshDashboardData();
-    }
-
-    $("analysisScreen")?.classList.add("hidden");
-    $("results")?.classList.remove("hidden");
-  } catch (error) {
-    $("analysisScreen")?.classList.add("hidden");
-    $("reviewSection")?.classList.remove("hidden");
-    alert(error.message || "Could not reach the CodeGuard backend.");
-  }
-}
-
 async function analyzePullRequest() {
   const repository = $("githubRepo")?.value.trim();
   const number = $("githubPR")?.value.trim().replace(/^#/, "");
@@ -2137,7 +2123,7 @@ async function analyzePullRequest() {
   $("prAnalysisScreen")?.classList.remove("hidden");
 
   try {
-    const response = await fetch(`${API_BASE}/api/pull-request`, {
+    const response = await authenticatedFetch("/api/pull-request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ repository, number })

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in | CodeGuard AI</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px}
+    .auth-card{width:min(100%,440px);padding:32px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+    .auth-card h1{margin:0 0 8px}.auth-card p{color:var(--muted);line-height:1.6}
+    .auth-card label{display:block;margin:18px 0 7px;color:var(--muted);font-size:13px}
+    .auth-card input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text)}
+    .auth-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+    .auth-actions button{padding:12px 18px;border:0;border-radius:9px;background:var(--purple);color:white;font-weight:700}
+    .auth-actions button.secondary{background:var(--panel2);border:1px solid var(--line)}
+    #authMessage{min-height:22px;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="background-grid"></div><div class="glow glow-one"></div>
+  <main class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand"><div class="brand-icon">✦</div><div><h1>CODEGUARD</h1><small>AI RELEASE INTELLIGENCE</small></div></div>
+      <h1 style="margin-top:28px">Welcome back.</h1>
+      <p>Sign in to manage your AI providers and review workspace.</p>
+      <form id="authForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+        <div class="auth-actions">
+          <button type="submit" id="signInButton">Sign in</button>
+          <button type="button" class="secondary" id="signUpButton">Create account</button>
+        </div>
+      </form>
+      <p id="authMessage" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="public-config.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>
