@@ -1,5 +1,9 @@
 (() => {
-  const config = window.CODEGUARD_CONFIG;
+  const raw = window.CODEGUARD_CONFIG || window.PUBLIC_CONFIG || {};
+  const config = {
+    supabaseUrl: raw.supabaseUrl || raw.SUPABASE_URL || "",
+    supabasePublishableKey: raw.supabasePublishableKey || raw.SUPABASE_PUBLISHABLE_KEY || ""
+  };
   const message = document.getElementById("authMessage");
   if (!config || !config.supabasePublishableKey ||
       config.supabasePublishableKey.includes("PASTE_")) {

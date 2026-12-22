@@ -1,5 +1,10 @@
 (() => {
-  const config = window.CODEGUARD_CONFIG;
+  const raw = window.CODEGUARD_CONFIG || window.PUBLIC_CONFIG || {};
+  const config = {
+    supabaseUrl: raw.supabaseUrl || raw.SUPABASE_URL || "",
+    supabasePublishableKey: raw.supabasePublishableKey || raw.SUPABASE_PUBLISHABLE_KEY || "",
+    apiBaseUrl: raw.apiBaseUrl || raw.API_BASE_URL || ""
+  };
   if (!config?.supabaseUrl || !config?.supabasePublishableKey ||
       config.supabasePublishableKey.includes("PASTE_")) {
     alert("Configure public-config.js with your Supabase publishable key.");

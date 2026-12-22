@@ -2,10 +2,15 @@
 
     const KEY = "codeguard_reviews";
     const SETTINGS_KEY = "codeguard_settings";
-    const CONFIG = window.CODEGUARD_CONFIG || {};
+    const RAW_CONFIG = window.CODEGUARD_CONFIG || window.PUBLIC_CONFIG || {};
+    const CONFIG = {
+        supabaseUrl: RAW_CONFIG.supabaseUrl || RAW_CONFIG.SUPABASE_URL || "",
+        supabasePublishableKey: RAW_CONFIG.supabasePublishableKey || RAW_CONFIG.SUPABASE_PUBLISHABLE_KEY || "",
+        apiBaseUrl: RAW_CONFIG.apiBaseUrl || RAW_CONFIG.API_BASE_URL || ""
+    };
     const API_BASE = CONFIG.apiBaseUrl || "";
     const supabaseClient = CONFIG.supabaseUrl && CONFIG.supabasePublishableKey &&
-        !CONFIG.supabasePublishableKey.includes("PASTE_") && window.supabase
+        window.supabase
         ? window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabasePublishableKey)
         : null;
 
