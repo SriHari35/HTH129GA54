@@ -1,6 +1,5 @@
 
 window.PUBLIC_CONFIG = {
-  SUPABASE_URL: "YOUR_SUPABASE_PROJECT_URL",
-  SUPABASE_PUBLISHABLE_KEY: "YOUR_SUPABASE_PUBLISHABLE_KEY"
+  SUPABASE_URL: "https://nktqqchmsudhgqpdxgmq.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_hMquSAF5w9GIvf3BEwKvRw_Tpby2E1j"
 };
-
