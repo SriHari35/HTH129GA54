@@ -7,4 +7,4 @@ window.CodeGuardAPI=(()=>{
  async function json(path,options={}){const b=await(await request(path,options)).json();if(b.success===false)throw Error(b.message||"Request failed.");return b;}
  async function download(path,name){const blob=await(await request(path)).blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
  return{auth,session,request,json,download};
-})();
+})(); 
