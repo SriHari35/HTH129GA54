@@ -205,11 +205,24 @@ app.post("/api/review", requireAuth, async (req,res) => {
     const model = provider === "openai" ? settings.openai_model : settings.gemini_model;
     const key = await getCredential(req.user.id,provider);
     const result = await callProvider(provider,key,model,code,String(language).slice(0,40));
-    res.json({success:true,result,provider,model});
+    const saved = await saveReviewAndUsage({
+      admin,
+      userId:req.user.id,
+      result,
+      provider,
+      model,
+      code,
+      language,
+      workspaceId:req.body.workspaceId || null
+    });
+    res.json({success:true,result,provider,model,reviewId:saved.reviewId});
   } catch(error) {
     console.error("Review failed:",error.message);
     res.status(error.status || 502).json({success:false,message:error.message || "Review failed."});
   }
 });
+
+const { registerPhase2Routes, saveReviewAndUsage } = require("./phase2-routes");
+registerPhase2Routes(app, { admin, requireAuth });
 
 app.listen(PORT, () => console.log(`CodeGuard AI listening on port ${PORT}`));

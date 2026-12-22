@@ -7,6 +7,7 @@
     <title>CodeGuard AI — New Review</title>
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="phase2-premium.css">
 </head>
 
 <body>
@@ -855,6 +856,11 @@
                     </div>
 
 
+                    <section class="phase2-card" style="margin:18px 0">
+                        <h3>AI fix suggestions</h3>
+                        <div id="fixSuggestions"></div>
+                    </section>
+
                     <!-- NEW REVIEW -->
                     <button
                         class="new-review"
@@ -893,6 +899,7 @@
     <!-- JAVASCRIPT -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="public-config.js"></script>
+    <script src="review-fix-renderer.js"></script>
     <script src="script.js"></script>
 
 </body>

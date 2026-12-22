@@ -710,6 +710,12 @@ async function startAnalysis() {
 
     if (backendResult) {
         console.log("Backend review:", backendResult);
+        if (window.renderCodeGuardFixes) {
+            window.renderCodeGuardFixes(
+                $("fixSuggestions"),
+                backendResult.result?.issues
+            );
+        }
     }
 
     $("analysisScreen")?.classList.add("hidden");
